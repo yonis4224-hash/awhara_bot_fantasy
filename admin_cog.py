@@ -4,7 +4,7 @@ import discord
 
 from discord.ext import commands
 
-from discord.ui import View, Select, Modal, TextInput, UserSelect, RoleSelect, Button
+from discord.ui import View, Select, Modal, TextInput, UserSelect, RoleSelect, MentionableSelect, Button
 
 import io
 
@@ -100,6 +100,8 @@ class BaseAdminModal(Modal):
 
         self.filename = filename or "image.png"
 
+        self.tags = []
+
 
 
     async def on_submit(self, interaction: discord.Interaction):
@@ -119,6 +121,10 @@ class BaseAdminModal(Modal):
             embed = res
         else:
             content_txt = res
+
+        if getattr(self, "tags", None):
+            tags_str = " ".join(self.tags)
+            content_txt = f"{content_txt}\n\n{tags_str}" if content_txt else tags_str
 
         # إرسال في القناة مع الصورة المرفقة وشعار المتجر إن وُجد
         files_to_send = []
@@ -182,17 +188,18 @@ class EventModal(BaseAdminModal):
         self.add_item(self.prize)
 
     def format_msg(self, name, desc, time_val, prize):
-        embed = discord.Embed(
-            title="🎪 إعلان فعالية جديدة",
-            description=f"### {desc}\n\nنتمنى التوفيق والروح الرياضية لجميع المشاركين! 🔥",
-            color=discord.Color.from_rgb(255, 170, 0)
-        )
-        embed.add_field(name="🎮 اسم الفعالية", value=f"`{name}`", inline=False)
-        embed.add_field(name="⏰ الموعد والساعة", value=f"`{time_val}`", inline=False)
-        embed.add_field(name="🎫 طريقة المشاركة", value=f"لتقديم تكت مشاركة توجه إلى <#{TICKET_CHANNEL_ID}>", inline=False)
+        lines = [
+            "## 🎪 إعلان فعالية جديدة",
+            f"### {desc}",
+            "",
+            f"🎮 **اسم الفعالية:** `{name}`",
+            f"⏰ **الموعد والساعة:** `{time_val}`",
+            f"🎫 **طريقة المشاركة:** لتقديم تكت مشاركة توجه إلى <#{TICKET_CHANNEL_ID}>",
+        ]
         if prize:
-            embed.add_field(name="🎁 الجوائز", value=f"`{prize}`", inline=False)
-        return embed
+            lines.append(f"🎁 **الجوائز:** `{prize}`")
+        lines.append("\nنتمنى التوفيق والروح الرياضية لجميع المشاركين! 🔥")
+        return "\n".join(lines)
 
 
 # 2. ترقية عضو (ترقية إدارية حقيقية منفصلة تماماً)
@@ -205,18 +212,14 @@ class PromotionModal(BaseAdminModal):
         self.add_item(self.reason)
 
     def format_msg(self, reason):
-        embed = discord.Embed(
-            title="⭐ قرار إداري: ترقية عضو",
-            description="بالتوفيق لك ومن الأفضل للأفضل بإذن الله، ومبارك لك! 🎉",
-            color=discord.Color.from_rgb(255, 215, 0)
+        return (
+            "## ⭐ قرار إداري: ترقية عضو\n"
+            "بالتوفيق لك ومن الأفضل للأفضل بإذن الله، ومبارك لك! 🎉\n\n"
+            f"👤 **العضو المُرقى:** {self.user.mention}\n"
+            f"🎖️ **الرتبة الجديدة:** {self.role.mention}\n"
+            f"📋 **سبب الترقية:** {reason}\n"
+            "⚖️ **القرار الرسمي:** ترقية ومنح رتبة إدارية جديدة في السيرفر"
         )
-        embed.add_field(name="👤 العضو المُرقى", value=self.user.mention, inline=False)
-        embed.add_field(name="🎖️ الرتبة الجديدة", value=self.role.mention, inline=False)
-        embed.add_field(name="📋 سبب الترقية", value=reason, inline=False)
-        embed.add_field(name="⚖️ القرار الرسمي", value="ترقية ومنح رتبة إدارية جديدة في السيرفر", inline=False)
-        if self.user.display_avatar:
-            embed.set_thumbnail(url=self.user.display_avatar.url)
-        return embed
 
 
 # 3. أدمن الأسبوع / نجم الأسبوع
@@ -229,18 +232,14 @@ class StarOfWeekModal(BaseAdminModal):
         self.add_item(self.reason)
 
     def format_msg(self, reason):
-        embed = discord.Embed(
-            title="🌟 أدمن الأسبوع / نجم الأسبوع",
-            description="نبارك لك هذا التألق المستحق متمنين لك وللجميع دوام التقدم والنجاح! 👑",
-            color=discord.Color.from_rgb(255, 223, 0)
+        return (
+            "## 🌟 أدمن الأسبوع / نجم الأسبوع\n"
+            "نبارك لك هذا التألق المستحق متمنين لك وللجميع دوام التقدم والنجاح! 👑\n\n"
+            f"👤 **النجم المختار:** {self.user.mention}\n"
+            f"🎖️ **الرتبة الممنوحة:** {self.role.mention}\n"
+            f"✨ **سبب الاختيار:** {reason}\n"
+            "⚖️ **القرار الرسمي:** منح رتبة وتكريم أدمن الأسبوع"
         )
-        embed.add_field(name="👤 النجم المختار", value=self.user.mention, inline=False)
-        embed.add_field(name="🎖️ الرتبة الممنوحة", value=self.role.mention, inline=False)
-        embed.add_field(name="✨ سبب الاختيار", value=reason, inline=False)
-        embed.add_field(name="⚖️ القرار الرسمي", value="منح رتبة وتكريم أدمن الأسبوع", inline=False)
-        if self.user.display_avatar:
-            embed.set_thumbnail(url=self.user.display_avatar.url)
-        return embed
 
 
 # 4. إنذار إداري
@@ -255,18 +254,14 @@ class WarningModal(BaseAdminModal):
         self.add_item(self.duration)
 
     def format_msg(self, reason, duration):
-        embed = discord.Embed(
-            title="⚠️ إنذار إداري رسمي",
-            description="نرجو الالتزام بقوانين وأنظمة السيرفر لتجنب العقوبات الإدارية الأشد.",
-            color=discord.Color.from_rgb(255, 140, 0)
+        return (
+            "## ⚠️ إنذار إداري رسمي\n"
+            "نرجو الالتزام بقوانين وأنظمة السيرفر لتجنب العقوبات الإدارية الأشد.\n\n"
+            f"👤 **العضو المخالف:** {self.user.mention}\n"
+            f"📋 **سبب الإنذار:** {reason}\n"
+            f"⏳ **المدة / الدرجة:** `{duration}`\n"
+            "⚖️ **القرار الرسمي:** تسجيل إنذار رسمي في السجل التأديبي"
         )
-        embed.add_field(name="👤 العضو المخالف", value=self.user.mention, inline=False)
-        embed.add_field(name="📋 سبب الإنذار", value=reason, inline=False)
-        embed.add_field(name="⏳ المدة / الدرجة", value=f"`{duration}`", inline=False)
-        embed.add_field(name="⚖️ القرار الرسمي", value="تسجيل إنذار رسمي في السجل التأديبي", inline=False)
-        if self.user.display_avatar:
-            embed.set_thumbnail(url=self.user.display_avatar.url)
-        return embed
 
 
 # 5. سحب رتبة / إعفاء إداري
@@ -279,18 +274,14 @@ class DemoteModal(BaseAdminModal):
         self.add_item(self.reason)
 
     def format_msg(self, reason):
-        embed = discord.Embed(
-            title="🔻 قرار إداري: سحب رتبة / إعفاء",
-            description="نشكر العضو على جهوده السابقة ونتمنى له التوفيق دائماً.",
-            color=discord.Color.from_rgb(220, 53, 69)
+        return (
+            "## 🔻 قرار إداري: سحب رتبة / إعفاء\n"
+            "نشكر العضو على جهوده السابقة ونتمنى له التوفيق دائماً.\n\n"
+            f"👤 **العضو المعفي:** {self.user.mention}\n"
+            f"🎖️ **الرتبة المسحوبة:** {self.role.mention}\n"
+            f"📋 **السبب والملاحظات:** {reason}\n"
+            "⚖️ **القرار الرسمي:** سحب الرتبة والإعفاء من المهام الإدارية"
         )
-        embed.add_field(name="👤 العضو المعفي", value=self.user.mention, inline=False)
-        embed.add_field(name="🎖️ الرتبة المسحوبة", value=self.role.mention, inline=False)
-        embed.add_field(name="📋 السبب والملاحظات", value=reason, inline=False)
-        embed.add_field(name="⚖️ القرار الرسمي", value="سحب الرتبة والإعفاء من المهام الإدارية", inline=False)
-        if self.user.display_avatar:
-            embed.set_thumbnail(url=self.user.display_avatar.url)
-        return embed
 
 
 # 6. حظر عضو (BAN)
@@ -305,18 +296,14 @@ class BanModal(BaseAdminModal):
         self.add_item(self.duration)
 
     def format_msg(self, reason, duration):
-        embed = discord.Embed(
-            title="⛔ قرار إداري: حظر عضو (BAN)",
-            description="تؤكد الإدارة التزامها بتطبيق القوانين لحماية سلامة وراحة المجتمع.",
-            color=discord.Color.from_rgb(180, 0, 0)
+        return (
+            "## ⛔ قرار إداري: حظر عضو (BAN)\n"
+            "تؤكد الإدارة التزامها بتطبيق القوانين لحماية سلامة وراحة المجتمع.\n\n"
+            f"👤 **العضو المحظور:** {self.user.mention}\n"
+            f"📋 **سبب الحظر:** {reason}\n"
+            f"⏳ **المدة / النوع:** `{duration}`\n"
+            "⚖️ **القرار الرسمي:** حظر العضو من السيرفر لمخالفته الصريحة للأنظمة والقوانين"
         )
-        embed.add_field(name="👤 العضو المحظور", value=self.user.mention, inline=False)
-        embed.add_field(name="📋 سبب الحظر", value=reason, inline=False)
-        embed.add_field(name="⏳ المدة / النوع", value=f"`{duration}`", inline=False)
-        embed.add_field(name="⚖️ القرار الرسمي", value="حظر العضو من السيرفر لمخالفته الصريحة للأنظمة والقوانين", inline=False)
-        if self.user.display_avatar:
-            embed.set_thumbnail(url=self.user.display_avatar.url)
-        return embed
 
 
 # 7. طرد عضو (KICK)
@@ -331,18 +318,14 @@ class KickModal(BaseAdminModal):
         self.add_item(self.admin)
 
     def format_msg(self, reason, admin):
-        embed = discord.Embed(
-            title="🛑 قرار إداري: طرد عضو (KICK)",
-            description="نؤكد على أهمية احترام القوانين لضمان بقاء السيرفر بيئة آمنة ومريحة للجميع.",
-            color=discord.Color.from_rgb(210, 40, 40)
+        return (
+            "## 🛑 قرار إداري: طرد عضو (KICK)\n"
+            "نؤكد على أهمية احترام القوانين لضمان بقاء السيرفر بيئة آمنة ومريحة للجميع.\n\n"
+            f"👤 **العضو المطرود:** {self.user.mention}\n"
+            f"📋 **سبب الطرد:** {reason}\n"
+            f"👮 **الإداري المنفذ:** {admin}\n"
+            "⚖️ **القرار الرسمي:** طرد العضو كإجراء تأديبي"
         )
-        embed.add_field(name="👤 العضو المطرود", value=self.user.mention, inline=False)
-        embed.add_field(name="📋 سبب الطرد", value=reason, inline=False)
-        embed.add_field(name="👮 الإداري المنفذ", value=admin, inline=False)
-        embed.add_field(name="⚖️ القرار الرسمي", value="طرد العضو كإجراء تأديبي", inline=False)
-        if self.user.display_avatar:
-            embed.set_thumbnail(url=self.user.display_avatar.url)
-        return embed
 
 
 # 8. إسكات مؤقت (MUTE)
@@ -357,18 +340,14 @@ class MuteModal(BaseAdminModal):
         self.add_item(self.duration)
 
     def format_msg(self, reason, duration):
-        embed = discord.Embed(
-            title="🔇 قرار إداري: إسكات مؤقت (MUTE)",
-            description="يرجى الالتزام بآداب الحديث والتواصل في رومات السيرفر.",
-            color=discord.Color.from_rgb(108, 117, 125)
+        return (
+            "## 🔇 قرار إداري: إسكات مؤقت (MUTE)\n"
+            "يرجى الالتزام بآداب الحديث والتواصل في رومات السيرفر.\n\n"
+            f"👤 **العضو المكتوم:** {self.user.mention}\n"
+            f"📋 **سبب الإسكات:** {reason}\n"
+            f"⏳ **مدة الإسكات:** `{duration}`\n"
+            "⚖️ **القرار الرسمي:** كتم العضو ومنعه من الكتابة والتحدث لحين انقضاء المدة"
         )
-        embed.add_field(name="👤 العضو المكتوم", value=self.user.mention, inline=False)
-        embed.add_field(name="📋 سبب الإسكات", value=reason, inline=False)
-        embed.add_field(name="⏳ مدة الإسكات", value=f"`{duration}`", inline=False)
-        embed.add_field(name="⚖️ القرار الرسمي", value="كتم العضو ومنعه من الكتابة والتحدث لحين انقضاء المدة", inline=False)
-        if self.user.display_avatar:
-            embed.set_thumbnail(url=self.user.display_avatar.url)
-        return embed
 
 
 # 9. اجتماع إداري
@@ -386,16 +365,14 @@ class MeetingModal(BaseAdminModal):
         self.add_item(self.topics)
 
     def format_msg(self, title, time_val, roles, topics):
-        embed = discord.Embed(
-            title="📢 إعلان: اجتماع إداري هام",
-            description="⚠️ **تنبيه:** الحضور إجباري للرتب المعنية، ومن يتعذر عليه الحضور يرجى إبلاغ الإدارة مسبقاً.",
-            color=discord.Color.from_rgb(0, 123, 255)
+        return (
+            "## 📢 إعلان: اجتماع إداري هام\n"
+            "⚠️ **تنبيه:** الحضور إجباري للرتب المعنية، ومن يتعذر عليه الحضور يرجى إبلاغ الإدارة مسبقاً.\n\n"
+            f"📌 **موضوع الاجتماع:** `{title}`\n"
+            f"⏰ **الموعد والوقت:** `{time_val}`\n"
+            f"👥 **الرتب المطلوبة:** `{roles}`\n"
+            f"📝 **أهم المحاور:**\n{topics}"
         )
-        embed.add_field(name="📌 موضوع الاجتماع", value=f"`{title}`", inline=False)
-        embed.add_field(name="⏰ الموعد والوقت", value=f"`{time_val}`", inline=False)
-        embed.add_field(name="👥 الرتب المطلوبة", value=f"`{roles}`", inline=False)
-        embed.add_field(name="📝 أهم المحاور", value=topics, inline=False)
-        return embed
 
 
 # 10. فتح التقديم للإدارة
@@ -411,16 +388,14 @@ class ApplyOpenModal(BaseAdminModal):
         self.add_item(self.deadline)
 
     def format_msg(self, roles, reqs, deadline):
-        embed = discord.Embed(
-            title="🌟 فتح باب التقديم لطاقم الإدارة",
-            description="يسرنا فتح باب الانضمام لطاقم العمل لكل من يمتلك الشغف والرغبة في التطوير! 💼",
-            color=discord.Color.from_rgb(40, 167, 69)
+        return (
+            "## 🌟 فتح باب التقديم لطاقم الإدارة\n"
+            "يسرنا فتح باب الانضمام لطاقم العمل لكل من يمتلك الشغف والرغبة في التطوير! 💼\n\n"
+            f"💼 **الرتب المتاحة:** `{roles}`\n"
+            f"📜 **أهم الشروط والمتطلبات:**\n{reqs}\n"
+            f"🎫 **طريقة التقديم:** توجه إلى روم التكت <#{TICKET_CHANNEL_ID}> لتقديم طلبك.\n"
+            f"⏳ **آخر موعد للتقديم:** `{deadline}`"
         )
-        embed.add_field(name="💼 الرتب المتاحة", value=f"`{roles}`", inline=False)
-        embed.add_field(name="📜 أهم الشروط والمتطلبات", value=reqs, inline=False)
-        embed.add_field(name="🎫 طريقة التقديم", value=f"توجه إلى روم التكت <#{TICKET_CHANNEL_ID}> لتقديم طلبك.", inline=False)
-        embed.add_field(name="⏳ آخر موعد للتقديم", value=f"`{deadline}`", inline=False)
-        return embed
 
 
 # 11. إغلاق التقديم للإدارة
@@ -434,14 +409,12 @@ class ApplyCloseModal(BaseAdminModal):
         self.add_item(self.date)
 
     def format_msg(self, notes, date):
-        embed = discord.Embed(
-            title="🔒 إغلاق باب التقديم للإدارة",
-            description="شاكرين لكم جميعاً مشاركتكم ونتمنى التوفيق لكل من تقدم! 🌟",
-            color=discord.Color.from_rgb(108, 117, 125)
+        return (
+            "## 🔒 إغلاق باب التقديم للإدارة\n"
+            "شاكرين لكم جميعاً مشاركتكم ونتمنى التوفيق لكل من تقدم! 🌟\n\n"
+            f"📝 **ملاحظات الإدارة:**\n{notes}\n"
+            f"📅 **موعد إعلان النتائج:** `{date}`"
         )
-        embed.add_field(name="📝 ملاحظات الإدارة", value=notes, inline=False)
-        embed.add_field(name="📅 موعد إعلان النتائج", value=f"`{date}`", inline=False)
-        return embed
 
 
 # 12. تكريم عضو متميز
@@ -456,17 +429,13 @@ class HonorModal(BaseAdminModal):
         self.add_item(self.reward)
 
     def format_msg(self, reason, reward):
-        embed = discord.Embed(
-            title="👑 تكريم العضو المتميز",
-            description="نشكرك على تفاعلك وأخلاقك العالية ونتمنى لك دوام التألق في مجتمعنا! 💐",
-            color=discord.Color.from_rgb(255, 193, 7)
+        return (
+            "## 👑 تكريم العضو المتميز\n"
+            "نشكرك على تفاعلك وأخلاقك العالية ونتمنى لك دوام التألق في مجتمعنا! 💐\n\n"
+            f"👤 **العضو المكرم:** {self.user.mention}\n"
+            f"✨ **سبب التميز:** {reason}\n"
+            f"🎁 **المكافأة والتقدير:** `{reward}`"
         )
-        embed.add_field(name="👤 العضو المكرم", value=self.user.mention, inline=False)
-        embed.add_field(name="✨ سبب التميز", value=reason, inline=False)
-        embed.add_field(name="🎁 المكافأة والتقدير", value=f"`{reward}`", inline=False)
-        if self.user.display_avatar:
-            embed.set_thumbnail(url=self.user.display_avatar.url)
-        return embed
 
 
 # 13. إعلان صيانة وتحديث
@@ -482,15 +451,13 @@ class MaintenanceModal(BaseAdminModal):
         self.add_item(self.affected)
 
     def format_msg(self, details, time_val, affected):
-        embed = discord.Embed(
-            title="🛠️ إعلان صيانة وتحديث في السيرفر",
-            description="نعتذر عن أي إزعاج مؤقت، ونعمل دائماً لتوفير أفضل تجربة لكم! ⚙️",
-            color=discord.Color.from_rgb(23, 162, 184)
+        return (
+            "## 🛠️ إعلان صيانة وتحديث في السيرفر\n"
+            "نعتذر عن أي إزعاج مؤقت، ونعمل دائماً لتوفير أفضل تجربة لكم! ⚙️\n\n"
+            f"🔧 **تفاصيل الصيانة:**\n{details}\n"
+            f"⏰ **الموعد والمدة المتوقعة:** `{time_val}`\n"
+            f"⚠️ **الرومات / الخدمات المتأثرة:** `{affected}`"
         )
-        embed.add_field(name="🔧 تفاصيل الصيانة", value=details, inline=False)
-        embed.add_field(name="⏰ الموعد والمدة المتوقعة", value=f"`{time_val}`", inline=False)
-        embed.add_field(name="⚠️ الرومات / الخدمات المتأثرة", value=f"`{affected}`", inline=False)
-        return embed
 
 
 # 14. تحديث القوانين والأنظمة
@@ -506,15 +473,13 @@ class RulesModal(BaseAdminModal):
         self.add_item(self.notes)
 
     def format_msg(self, rule, content, notes):
-        embed = discord.Embed(
-            title="📜 تنويه هام: تحديث في قوانين السيرفر",
-            description="⚠️ نرجو من الجميع الاطلاع والالتزام التام بالقوانين تجنباً لأي مخالفات.",
-            color=discord.Color.from_rgb(111, 66, 193)
+        return (
+            "## 📜 تنويه هام: تحديث في قوانين السيرفر\n"
+            "⚠️ نرجو من الجميع الاطلاع والالتزام التام بالقوانين تجنباً لأي مخالفات.\n\n"
+            f"📌 **البند المعدل:** `{rule}`\n"
+            f"⚖️ **نص التعديل الجديد:**\n{content}\n"
+            f"💡 **ملاحظات الإدارة:**\n{notes}"
         )
-        embed.add_field(name="📌 البند المعدل", value=f"`{rule}`", inline=False)
-        embed.add_field(name="⚖️ نص التعديل الجديد", value=content, inline=False)
-        embed.add_field(name="💡 ملاحظات الإدارة", value=notes, inline=False)
-        return embed
 
 
 # 15. تعميم إداري عام
@@ -530,14 +495,14 @@ class AnnouncementModal(BaseAdminModal):
         self.add_item(self.note)
 
     def format_msg(self, title, text, note):
-        embed = discord.Embed(
-            title=f"📢 {title}",
-            description=f"{text}\n\nشاكرين للجميع حسن التعاون والالتزام الدائم.",
-            color=discord.Color.from_rgb(0, 123, 255)
-        )
+        lines = [
+            f"## 📢 {title}",
+            text,
+        ]
         if note:
-            embed.add_field(name="💡 تنبيه خاص", value=note, inline=False)
-        return embed
+            lines.append(f"\n💡 **تنبيه خاص:** {note}")
+        lines.append("\nشاكرين للجميع حسن التعاون والالتزام الدائم.")
+        return "\n".join(lines)
 
 
 # 16. إنشاء فاتورة جديدة
@@ -793,11 +758,73 @@ ADMIN_DECISIONS = {
 
 
 
-class EntitySelectView(View):
+class TagSelectableView(View):
+    """Base view providing bottom tag/mention selection (@everyone, @here, roles/members)."""
 
-    def __init__(self, author_id: int, decision_key: str, need_user: bool = True, need_role: bool = False, panel_message: discord.Message = None, image_bytes: bytes = None, filename: str = None):
+    def __init__(self, timeout: int = 180, initial_mentionables=None, initial_special_tags=None):
+        super().__init__(timeout=timeout)
+        self.selected_mentionables = list(initial_mentionables or [])
+        self.selected_special_tags = set(initial_special_tags or [])
 
-        super().__init__(timeout=180)
+    def add_tag_controls(self, mention_row: int, btn_row: int):
+        self.tag_select = MentionableSelect(
+            placeholder="🏷️ اختر تاغات (رتب أو أعضاء) لإضافتها في الأسفل (اختياري)...",
+            min_values=0,
+            max_values=10,
+            row=mention_row,
+        )
+        self.tag_select.callback = self.on_tag_select
+        self.add_item(self.tag_select)
+
+        self.everyone_btn = Button(
+            label="📢 @everyone",
+            style=discord.ButtonStyle.success if "@everyone" in self.selected_special_tags else discord.ButtonStyle.secondary,
+            row=btn_row,
+        )
+        self.everyone_btn.callback = self.on_toggle_everyone
+        self.add_item(self.everyone_btn)
+
+        self.here_btn = Button(
+            label="📣 @here",
+            style=discord.ButtonStyle.success if "@here" in self.selected_special_tags else discord.ButtonStyle.secondary,
+            row=btn_row,
+        )
+        self.here_btn.callback = self.on_toggle_here
+        self.add_item(self.here_btn)
+
+    async def on_tag_select(self, interaction: discord.Interaction):
+        self.selected_mentionables = list(self.tag_select.values)
+        await interaction.response.defer()
+
+    async def _toggle_special_tag(self, interaction: discord.Interaction, tag: str, btn: Button):
+        if tag in self.selected_special_tags:
+            self.selected_special_tags.remove(tag)
+            btn.style = discord.ButtonStyle.secondary
+        else:
+            self.selected_special_tags.add(tag)
+            btn.style = discord.ButtonStyle.success
+        await interaction.response.edit_message(view=self)
+
+    async def on_toggle_everyone(self, interaction: discord.Interaction):
+        await self._toggle_special_tag(interaction, "@everyone", self.everyone_btn)
+
+    async def on_toggle_here(self, interaction: discord.Interaction):
+        await self._toggle_special_tag(interaction, "@here", self.here_btn)
+
+    def get_selected_tags(self) -> list[str]:
+        tags = []
+        for special in ("@everyone", "@here"):
+            if special in self.selected_special_tags:
+                tags.append(special)
+        tags.extend(m.mention for m in self.selected_mentionables)
+        return tags
+
+
+class EntitySelectView(TagSelectableView):
+
+    def __init__(self, author_id: int, decision_key: str, need_user: bool = True, need_role: bool = False, panel_message: discord.Message = None, image_bytes: bytes = None, filename: str = None, initial_mentionables=None, initial_special_tags=None):
+
+        super().__init__(timeout=180, initial_mentionables=initial_mentionables, initial_special_tags=initial_special_tags)
 
         self.author_id = author_id
 
@@ -868,6 +895,8 @@ class EntitySelectView(View):
         self.back_btn.callback = self.on_back_btn
 
         self.add_item(self.back_btn)
+
+        self.add_tag_controls(mention_row=3, btn_row=4)
 
 
 
@@ -975,7 +1004,7 @@ class EntitySelectView(View):
 
             modal = modal_cls(panel_message=target_message, image_bytes=self.image_bytes, filename=self.filename)
 
-
+        modal.tags = self.get_selected_tags()
 
         await interaction.response.send_modal(modal)
 
@@ -1117,11 +1146,14 @@ class AdminSelect(Select):
 
             modal = modal_cls(panel_message=target_message, image_bytes=self.image_bytes, filename=self.filename)
 
+            if hasattr(self.view, "get_selected_tags"):
+                modal.tags = self.view.get_selected_tags()
+
             await interaction.response.send_modal(modal)
 
 
 
-class AdminControlView(View):
+class AdminControlView(TagSelectableView):
 
     def __init__(self, author_id: int, panel_message: discord.Message = None, image_bytes: bytes = None, filename: str = None):
 
@@ -1132,6 +1164,8 @@ class AdminControlView(View):
         self.filename = filename
 
         self.add_item(AdminSelect(author_id, panel_message=panel_message, image_bytes=image_bytes, filename=filename))
+
+        self.add_tag_controls(mention_row=1, btn_row=2)
 
 
 
