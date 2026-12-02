@@ -811,37 +811,14 @@ async def on_message(message):
 
 
 
+    # تم تعطيل الرد التلقائي للبوت بالكامل بناءً على طلب المالك
     if is_mentioned or is_reply_to_bot:
-
-        try:
-
-            import ai_chat
-
-            await ai_chat.handle_mention(bot, message)
-
-            return
-
-        except Exception as e:
-
-            log.error(f"Error in AI mention handler: {e}")
-
+        await bot.process_commands(message)
         return
 
-
-
     if message.content.strip() == "نحبك":
-
-        try:
-
-            import ai_chat
-
-            await ai_chat.handle_love_message(bot, message)
-
-        except Exception as e:
-
-            log.error(f"Error handling love message: {e}")
-
         await bot.process_commands(message)
+        return
 
         return
 
